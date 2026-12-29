@@ -207,6 +207,8 @@ enum DemoData {
 
     // MARK: Workouts
 
+    static func workouts(onDay date: Date, now: Date) -> [WorkoutSummary] { workouts(on: date, now: now) }
+
     private static func workouts(on date: Date, now: Date) -> [WorkoutSummary] {
         var r = rng(date, salt: 5)
         let weekday = calendar.component(.weekday, from: date)
