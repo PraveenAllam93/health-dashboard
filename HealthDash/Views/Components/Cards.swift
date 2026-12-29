@@ -8,37 +8,30 @@ struct Card<Content: View>: View {
     let tint: Color
     @ViewBuilder var content: Content
 
+    @Environment(\.isTrippy) private var trippy
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
-                Image(systemName: systemImage)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 8) {
+                if trippy { IconBadge(systemImage: systemImage, tint: tint) }
                 Text(title)
+                    .font(trippy ? .system(.headline, design: .monospaced).weight(.bold) : .wide(.subheadline))
                 Spacer(minLength: 8)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.caption)
+                        .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
                 }
             }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(tint)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
 
             content
         }
-        .padding(16)
+        .padding(.horizontal, trippy ? 16 : 0)
+        .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(Color(.secondarySystemGroupedBackground))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(LinearGradient(colors: [tint.opacity(0.10), .clear], startPoint: .top, endPoint: .center))
-                }
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(tint.opacity(0.14), lineWidth: 1)
-        }
+        .surface(tint)
     }
 }
 
@@ -50,16 +43,48 @@ struct StatTile: View {
     let tint: Color
     var footnote: String? = nil
     var spark: [ChartPoint] = []
+    @Environment(\.isTrippy) private var trippy
 
     var body: some View {
+        if trippy { tile } else { row }
+    }
+
+    /// The minimal themes list numbers like a ledger instead of boxing each one.
+    private var row: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.subheadline.weight(.medium))
+                if let footnote { Text(footnote).font(.caption).foregroundStyle(.secondary) }
+            }
+            .lineLimit(1)
+            Spacer(minLength: 8)
+            if !spark.isEmpty { PixelColumns(values: spark.map(\.value), tint: tint).frame(width: 74, height: 26) }
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(value).font(.wide(.title3)).foregroundStyle(tint).contentTransition(.numericText())
+                if !unit.isEmpty { Text(unit).font(.caption).foregroundStyle(.secondary) }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(minWidth: 104, alignment: .trailing)
+        }
+        .padding(.vertical, 11)
+        .overlay(alignment: .top) { Rectangle().fill(.primary.opacity(0.14)).frame(height: 1) }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var tile: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label(title, systemImage: systemImage)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(tint)
-                .lineLimit(1)
+            HStack(spacing: 8) {
+                IconBadge(systemImage: systemImage, tint: tint, size: 24)
+                Text(title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
-                    .font(.system(.title2, design: .rounded).weight(.bold))
+                    .font(.wide(.title, .semibold))
                     .contentTransition(.numericText())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -70,7 +95,7 @@ struct StatTile: View {
                 }
             }
             if !spark.isEmpty {
-                Sparkline(points: spark, tint: tint)
+                PixelColumns(values: spark.map(\.value), tint: tint)
                     .frame(height: 26)
             }
             if let footnote {
@@ -82,19 +107,19 @@ struct StatTile: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color(.secondarySystemGroupedBackground))
-        )
+        .surface(tint, radius: 20)
     }
 }
 
 struct TileGrid<Content: View>: View {
     @ViewBuilder var content: Content
+    @Environment(\.isTrippy) private var trippy
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-            content
+        if trippy {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) { content }
+        } else {
+            VStack(spacing: 0) { content }
         }
     }
 }
@@ -113,7 +138,7 @@ struct ChartHeader: View {
                     .foregroundStyle(.secondary)
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(Fmt.number(summary.primary, digits: digits))
-                        .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                        .font(.wide(.largeTitle, .bold))
                         .contentTransition(.numericText())
                     Text(unit)
                         .font(.subheadline.weight(.medium))

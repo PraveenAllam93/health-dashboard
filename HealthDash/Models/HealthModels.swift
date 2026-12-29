@@ -24,7 +24,7 @@ struct HeartRateSample: Identifiable, Hashable {
     let bpm: Double
 }
 
-/// One day's Activity rings.
+/// One day's move, exercise and stand goals.
 struct ActivityDay: Identifiable, Hashable {
     var id: Date { date }
     let date: Date
@@ -187,19 +187,19 @@ extension HKWorkoutActivityType {
         }
     }
 
+    /// Shades keep activities apart when two share a colour.
     var color: Color {
         switch self {
-        case .cricket: return Color(red: 0.10, green: 0.70, blue: 0.45)
-        case .cycling: return Color(red: 0.15, green: 0.55, blue: 1.00)
-        case .running: return Color(red: 1.00, green: 0.45, blue: 0.20)
-        case .walking, .hiking: return Color(red: 0.95, green: 0.70, blue: 0.10)
-        case .swimming: return Color(red: 0.10, green: 0.75, blue: 0.90)
-        case .yoga, .pilates, .flexibility, .cooldown: return Color(red: 0.65, green: 0.45, blue: 0.95)
-        case .traditionalStrengthTraining, .functionalStrengthTraining, .coreTraining: return Color(red: 0.95, green: 0.25, blue: 0.45)
-        case .highIntensityIntervalTraining, .mixedCardio: return Color(red: 1.00, green: 0.30, blue: 0.30)
-        case .badminton, .tennis, .tableTennis: return Color(red: 0.55, green: 0.80, blue: 0.15)
-        case .soccer, .basketball: return Color(red: 0.95, green: 0.55, blue: 0.15)
-        default: return Color(red: 0.45, green: 0.55, blue: 0.70)
+        case .cricket, .soccer, .basketball: return Theme.mint
+        case .badminton, .tennis, .tableTennis: return Theme.mint.opacity(0.6)
+        case .cycling: return Theme.blue
+        case .swimming, .rowing: return Theme.blue.opacity(0.6)
+        case .running: return Theme.amber
+        case .walking, .hiking, .stairClimbing: return Theme.amber.opacity(0.6)
+        case .traditionalStrengthTraining, .functionalStrengthTraining, .coreTraining: return Theme.pink
+        case .highIntensityIntervalTraining: return Theme.pink.opacity(0.6)
+        case .yoga, .pilates, .flexibility, .cooldown: return Theme.violet
+        default: return .gray
         }
     }
 }

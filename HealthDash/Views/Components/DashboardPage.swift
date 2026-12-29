@@ -50,6 +50,13 @@ struct DashboardPage<Content: View>: View {
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .navigationDestination(for: WorkoutSummary.self) { WorkoutDetailView(workout: $0) }
+            .navigationDestination(for: JournalRoute.self) { route in
+                switch route {
+                case .strength: StrengthView()
+                case .food: FoodView()
+                case .insights: InsightsView()
+                }
+            }
             .refreshable { await store.refresh(ranges) }
             .task(id: LoadKey(ranges: ranges, token: store.refreshToken)) {
                 for r in ranges { await store.load(r) }

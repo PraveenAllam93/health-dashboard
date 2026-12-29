@@ -1,18 +1,26 @@
 import SwiftUI
 
+/// One small family of colours for the whole app: pink, violet, mint, amber and blue.
 enum Theme {
-    static let move = Color(red: 0.98, green: 0.10, blue: 0.33)
-    static let exercise = Color(red: 0.45, green: 0.85, blue: 0.05)
-    static let stand = Color(red: 0.05, green: 0.82, blue: 0.95)
-    static let steps = Color(red: 1.00, green: 0.55, blue: 0.10)
-    static let distance = Color(red: 0.20, green: 0.55, blue: 1.00)
-    static let energy = move
-    static let heart = Color(red: 0.95, green: 0.20, blue: 0.30)
-    static let hrv = Color(red: 0.60, green: 0.40, blue: 0.95)
-    static let walkingHeart = Color(red: 1.00, green: 0.40, blue: 0.55)
-    static let vo2 = Color(red: 0.10, green: 0.75, blue: 0.70)
-    static let sleep = Color(red: 0.35, green: 0.35, blue: 0.95)
-    static let workouts = Color(red: 0.20, green: 0.78, blue: 0.40)
+    static let pink = pair((0.87, 0.13, 0.46), (1.00, 0.36, 0.65))
+    static let violet = pair((0.44, 0.26, 0.90), (0.68, 0.54, 1.00))
+    static let mint = pair((0.00, 0.58, 0.47), (0.25, 0.85, 0.70))
+    static let amber = pair((0.85, 0.47, 0.02), (1.00, 0.73, 0.28))
+    static let blue = pair((0.13, 0.40, 0.92), (0.45, 0.66, 1.00))
+
+    static let move = pink, exercise = violet, stand = mint
+    static let steps = amber, distance = blue, energy = pink
+    static let heart = pink, hrv = violet, walkingHeart = amber, vo2 = mint
+    static let sleep = blue, workouts = mint, food = amber
+    static let strength = pink, record = amber
+
+    /// A darker shade for light backgrounds and a lighter one for dark.
+    private static func pair(_ light: (CGFloat, CGFloat, CGFloat), _ dark: (CGFloat, CGFloat, CGFloat)) -> Color {
+        Color(UIColor { t in
+            let c = t.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
+        })
+    }
 }
 
 enum Fmt {
@@ -37,15 +45,14 @@ enum Fmt {
     }
 }
 
-/// Tinted glow behind every dashboard page.
+/// Plain in the minimal themes, moving pixel art in Trippy.
 struct PageBackground: View {
     let tint: Color
+    @Environment(\.isTrippy) private var trippy
 
     var body: some View {
-        ZStack(alignment: .top) {
-            Color(.systemGroupedBackground)
-            LinearGradient(colors: [tint.opacity(0.22), tint.opacity(0.0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 360)
+        Group {
+            if trippy { PixelBackground() } else { Color(.systemBackground) }
         }
         .ignoresSafeArea()
     }

@@ -51,7 +51,12 @@ enum DemoData {
         let exercise = max(6, (weekend ? 70 : 34) + trend * 6 + Double.random(in: -22...30, using: &r))
         let energy = 160 + steps * 0.034 + exercise * 4.8 + Double.random(in: -50...60, using: &r)
         let resting = 61 - trend * 2.5 + Double.random(in: -2.5...2.5, using: &r)
-        let hrv = 47 + trend * 6 + Double.random(in: -9...11, using: &r)
+        var hrv = 47 + trend * 6 + Double.random(in: -9...11, using: &r)
+        // Links between days, so the Insights page has something true to find in demo data.
+        if let night = night(wakingOn: date, now: .distantFuture) { hrv += (night.asleep / 3600 - 7) * 7 }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: date) {
+            hrv -= workouts(on: yesterday, now: .distantFuture).contains { $0.activityType == .cricket } ? 7 : 0
+        }
         let walking = resting + 37 + Double.random(in: -4...4, using: &r)
         let high = 118 + exercise * 0.75 + Double.random(in: -8...20, using: &r)
         return Day(steps: steps, energy: energy, exercise: exercise, distance: steps * 0.00076,
@@ -110,6 +115,22 @@ enum DemoData {
         return s
     }
 
+    static func history(days count: Int = 365, maxHR: Int, now: Date = .now) -> [DayRecord] {
+        let today = calendar.startOfDay(for: now)
+        let dates = (0..<count).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+        var steps: [Date: Double] = [:], exercise: [Date: Double] = [:], resting: [Date: Double] = [:], hrv: [Date: Double] = [:]
+        for d in dates {
+            let v = day(d)
+            steps[d] = v.steps * elapsedShare(of: d, now: now)
+            exercise[d] = v.exercise
+            resting[d] = v.resting
+            hrv[d] = v.hrv
+        }
+        return HistoryBuilder.build(start: dates.first ?? today, count: count, steps: steps, exercise: exercise, resting: resting, hrv: hrv,
+                                    nights: dates.compactMap { night(wakingOn: $0, now: now) },
+                                    workouts: dates.flatMap { workouts(on: $0, now: now) }, maxHR: maxHR)
+    }
+
     private static func fillHourly(_ s: inout HealthSnapshot, now: Date) {
         let start = s.interval.start
         let today = day(start)
@@ -125,7 +146,7 @@ enum DemoData {
             }
             s.steps.append(ChartPoint(date: hour, value: today.steps * w))
             s.activeEnergy.append(ChartPoint(date: hour, value: today.energy * w))
-            s.exerciseMinutes.append(ChartPoint(date: hour, value: min(60, today.exercise * w * 1.6)))
+            s.exerciseMinutes.append(ChartPoint(date: hour, value: today.exercise * w))
             s.distance.append(ChartPoint(date: hour, value: today.distance * w))
             let busy = hourWeights[index] * 24
             let low = today.resting - 4 + Double.random(in: -2...3, using: &r)

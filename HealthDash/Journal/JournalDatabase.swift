@@ -3,7 +3,7 @@ import SwiftData
 
 /// The on-phone database for everything you type in yourself.
 enum JournalDatabase {
-    static let schema = Schema([GymSession.self, GymExercise.self, GymSet.self])
+    static let schema = Schema([GymSession.self, GymExercise.self, GymSet.self, FoodEntry.self])
 
     /// Kept as a Result so a database that can't open shows a message. It is never wiped or replaced.
     static let real: Result<ModelContainer, Error> = Result {

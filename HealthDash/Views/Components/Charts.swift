@@ -63,8 +63,8 @@ struct MetricBarChart: View {
                 ForEach(points) { p in
                     BarMark(x: .value("Date", p.date, unit: range.unit),
                             y: .value(unit, p.value))
-                        .foregroundStyle(tint.gradient)
-                        .cornerRadius(4)
+                        .foregroundStyle(tint)
+                        .cornerRadius(1)
                         .opacity(selected == nil || selected?.id == p.id ? 1 : 0.35)
                 }
                 if showAverage, average > 0, selected == nil {
@@ -150,13 +150,13 @@ struct MetricLineChart: View {
                     AreaMark(x: .value("Date", p.date),
                              yStart: .value("Base", yDomain.lowerBound),
                              yEnd: .value(unit, p.value))
-                        .interpolationMethod(.catmullRom)
+                        .interpolationMethod(.monotone)
                         .foregroundStyle(LinearGradient(colors: [tint.opacity(0.35), tint.opacity(0.02)],
                                                         startPoint: .top, endPoint: .bottom))
                 }
                 ForEach(points) { p in
                     LineMark(x: .value("Date", p.date), y: .value(unit, p.value))
-                        .interpolationMethod(.catmullRom)
+                        .interpolationMethod(.monotone)
                         .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
                         .foregroundStyle(tint)
                 }
@@ -222,7 +222,7 @@ struct HeartRangeChart: View {
                             width: .ratio(0.45))
                         .foregroundStyle(LinearGradient(colors: [Theme.heart, Theme.heart.opacity(0.55)],
                                                         startPoint: .top, endPoint: .bottom))
-                        .cornerRadius(6)
+                        .cornerRadius(1)
                         .opacity(selected == nil || selected?.id == p.id ? 1 : 0.35)
                 }
                 if let selected {
@@ -242,21 +242,5 @@ struct HeartRangeChart: View {
             .chartXAxis { dateAxis(range) }
             .frame(height: height)
         }
-    }
-}
-
-/// Tiny bar chart used inside tiles.
-struct Sparkline: View {
-    let points: [ChartPoint]
-    let tint: Color
-
-    var body: some View {
-        Chart(points) { p in
-            BarMark(x: .value("Date", p.date, unit: .day), y: .value("Value", p.value))
-                .foregroundStyle(tint.gradient)
-                .cornerRadius(2)
-        }
-        .chartXAxis(.hidden)
-        .chartYAxis(.hidden)
     }
 }

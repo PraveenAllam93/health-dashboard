@@ -21,7 +21,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.healthdash.personal.k7q2x9
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Health Dash
-        INFOPLIST_KEY_NSHealthShareUsageDescription: Health Dash reads your activity, heart, workout and sleep data to draw your dashboards. Nothing leaves your iPhone.
+        INFOPLIST_KEY_NSCameraUsageDescription: Take photos of your meals for your food log.
+        INFOPLIST_KEY_NSFaceIDUsageDescription: Face ID keeps your health data locked when you leave Health Dash.
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Health Dash reads your activity, heart, workout and sleep data to draw your dashboards. Your Health data stays on your iPhone.
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: Health Dash never writes to Apple Health. Apple asks every Health app to explain this.
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -34,3 +36,15 @@ targets:
         SWIFT_VERSION: "5.0"
         SWIFT_STRICT_CONCURRENCY: minimal
         TARGETED_DEVICE_FAMILY: "1"
+  HealthDashTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: HealthDashTests
+    dependencies:
+      - target: HealthDash
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.healthdash.personal.k7q2x9.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"

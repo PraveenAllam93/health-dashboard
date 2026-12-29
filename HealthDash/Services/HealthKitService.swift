@@ -124,6 +124,27 @@ final class HealthKitService: @unchecked Sendable {
         return (result, interval)
     }
 
+    /// One value per calendar day.
+    func daily(_ id: HKQuantityTypeIdentifier, unit: HKUnit, sum: Bool, in interval: DateInterval) async throws -> [Date: Double] {
+        let predicate = HKQuery.predicateForSamples(withStart: interval.start, end: interval.end, options: .strictStartDate)
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKStatisticsCollectionQuery(quantityType: HKQuantityType(id), quantitySamplePredicate: predicate,
+                                                    options: sum ? .cumulativeSum : .discreteAverage,
+                                                    anchorDate: interval.start, intervalComponents: DateComponents(day: 1))
+            query.initialResultsHandler = { _, collection, error in
+                guard let collection else { return continuation.resume(throwing: error ?? HealthDataError.noData) }
+                var out: [Date: Double] = [:]
+                collection.enumerateStatistics(from: interval.start, to: interval.end) { item, _ in
+                    if let q = sum ? item.sumQuantity() : item.averageQuantity() {
+                        out[Calendar.current.startOfDay(for: item.startDate)] = q.doubleValue(for: unit)
+                    }
+                }
+                continuation.resume(returning: out)
+            }
+            store.execute(query)
+        }
+    }
+
     /// Totals (sum) or averages per bucket. Long ranges show daily averages.
     func statistics(_ id: HKQuantityTypeIdentifier, unit: HKUnit, options: HKStatisticsOptions, range: TimeRange, now: Date = .now) async throws -> [ChartPoint] {
         let (stats, interval) = try await collection(id, options: options, range: range, now: now)

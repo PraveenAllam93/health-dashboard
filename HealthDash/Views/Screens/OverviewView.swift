@@ -15,6 +15,10 @@ struct OverviewView: View {
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
+            ReadinessCard()
+
+            if let story = store.analysis?.story { StoryCard(story: story) }
+
             RingsCard(day: today.activity.last ?? week.activity.last(where: { calendar.isDateInToday($0.date) }))
 
             TileGrid {
@@ -28,10 +32,7 @@ struct OverviewView: View {
                          systemImage: "flame.fill", tint: Theme.energy, footnote: "Last 7 days", spark: week.activeEnergy)
             }
 
-            Card(title: "Steps today", subtitle: "by hour", systemImage: "chart.bar.fill", tint: Theme.steps) {
-                MetricBarChart(points: today.steps, range: .day, interval: today.interval, tint: Theme.steps,
-                               unit: "steps", showAverage: false, height: 150)
-            }
+            FoodCard()
 
             TileGrid {
                 StatTile(title: "Resting HR", value: latest(week.restingHeartRate), unit: "bpm",
@@ -57,26 +58,8 @@ struct OverviewView: View {
                     }
                 }
             }
-
-            let insights = Insights.week(week)
-            if !insights.isEmpty {
-                Card(title: "This week", systemImage: "sparkles", tint: .yellow) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        ForEach(insights) { insight in
-                            HStack(alignment: .top, spacing: 12) {
-                                Image(systemName: insight.systemImage)
-                                    .font(.body.weight(.semibold))
-                                    .foregroundStyle(insight.tint)
-                                    .frame(width: 26)
-                                Text(insight.text)
-                                    .font(.subheadline)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                }
-            }
         }
+        .modifier(LoadsAnalysis())
     }
 
     private func sum(_ points: [ChartPoint]) -> Double {
@@ -85,58 +68,5 @@ struct OverviewView: View {
 
     private func latest(_ points: [ChartPoint], digits: Int = 0) -> String {
         points.last.map { Fmt.number($0.value, digits: digits) } ?? "–"
-    }
-}
-
-struct Insight: Identifiable {
-    let id = UUID()
-    let systemImage: String
-    let tint: Color
-    let text: String
-}
-
-enum Insights {
-    static func week(_ s: HealthSnapshot) -> [Insight] {
-        var out: [Insight] = []
-        let dayName = Date.FormatStyle.dateTime.weekday(.wide)
-
-        if let best = s.steps.max(by: { $0.value < $1.value }), best.value > 0 {
-            let avg = Summaries.cumulative(s.steps, range: .week).primary
-            out.append(Insight(systemImage: "figure.walk", tint: Theme.steps,
-                               text: "Your busiest day was \(best.date.formatted(dayName)) with \(Fmt.number(best.value)) steps. You averaged \(Fmt.number(avg)) a day."))
-        }
-        if !s.activity.isEmpty {
-            let closed = s.activity.filter(\.closedMove).count
-            out.append(Insight(systemImage: "circle.circle", tint: Theme.move,
-                               text: "You closed your Move ring on \(closed) of \(s.activity.count) days."))
-        }
-        if !s.sleep.isEmpty {
-            let avg = s.sleep.reduce(0) { $0 + $1.asleep } / Double(s.sleep.count)
-            out.append(Insight(systemImage: "bed.double.fill", tint: Theme.sleep,
-                               text: "You slept \(Fmt.duration(avg)) a night on average over \(s.sleep.count) nights."))
-        }
-        if !s.workouts.isEmpty {
-            let total = s.workouts.reduce(0) { $0 + $1.duration }
-            let top = WorkoutTypeStat.group(s.workouts).first
-            var text = "\(s.workouts.count) workout\(s.workouts.count == 1 ? "" : "s"), \(Fmt.duration(total)) in total."
-            if let top { text += " Most time on \(top.type.name.lowercased())." }
-            out.append(Insight(systemImage: "figure.mixed.cardio", tint: Theme.workouts, text: text))
-        }
-        if s.restingHeartRate.count >= 4 {
-            let half = s.restingHeartRate.count / 2
-            let first = s.restingHeartRate.prefix(half).map(\.value)
-            let last = s.restingHeartRate.suffix(half).map(\.value)
-            if let a = Summaries.average(first), let b = Summaries.average(last) {
-                let diff = b - a
-                let text: String
-                if abs(diff) < 1 {
-                    text = "Your resting heart rate held steady at about \(Fmt.number(b)) bpm."
-                } else {
-                    text = "Your resting heart rate was \(Fmt.number(abs(diff))) bpm \(diff < 0 ? "lower" : "higher") in the second half of the week."
-                }
-                out.append(Insight(systemImage: "heart.fill", tint: Theme.heart, text: text))
-            }
-        }
-        return out
     }
 }

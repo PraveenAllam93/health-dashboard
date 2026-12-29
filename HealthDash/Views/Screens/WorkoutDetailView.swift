@@ -43,6 +43,8 @@ struct WorkoutDetailView: View {
                     }
                 }
 
+                GymDetailsCard(workout: workout)
+
                 Card(title: "Heart rate", subtitle: "\(samples.count) readings", systemImage: "heart.fill", tint: Theme.heart) {
                     if samples.count > 1 {
                         WorkoutHeartChart(samples: samples, zones: HeartZones.zones(maxHR: maxHR),
@@ -79,10 +81,9 @@ struct WorkoutDetailView: View {
         HStack(spacing: 14) {
             Image(systemName: workout.activityType.symbol)
                 .font(.system(size: 30, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color(.systemBackground))
                 .frame(width: 64, height: 64)
-                .background(Circle().fill(tint.gradient))
-                .shadow(color: tint.opacity(0.4), radius: 10, y: 4)
+                .background(Rectangle().fill(tint))
             VStack(alignment: .leading, spacing: 3) {
                 Text(workout.activityType.name)
                     .font(.title2.weight(.bold))
@@ -180,7 +181,7 @@ struct ZoneBars: View {
                         ZStack(alignment: .leading) {
                             Capsule().fill(zone.color.opacity(0.15))
                             Capsule()
-                                .fill(zone.color.gradient)
+                                .fill(zone.color)
                                 .frame(width: Swift.max(4, geo.size.width * zone.seconds / total))
                         }
                     }

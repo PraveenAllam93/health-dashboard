@@ -31,7 +31,7 @@ struct WelcomeView: View {
 
                     VStack(alignment: .leading, spacing: 18) {
                         FeatureRow(systemImage: "flame.fill", tint: Theme.move, title: "Activity",
-                                   text: "Rings, steps, energy, exercise and distance by day, week, month or year.")
+                                   text: "Goals, steps, energy, exercise and distance by day, week, month or year.")
                         FeatureRow(systemImage: "heart.fill", tint: Theme.heart, title: "Heart",
                                    text: "Heart rate range, resting heart rate, HRV and cardio fitness trends.")
                         FeatureRow(systemImage: "figure.cricket", tint: Theme.workouts, title: "Workouts",
@@ -40,7 +40,7 @@ struct WelcomeView: View {
                                    text: "Stages, schedule and a timeline of each night.")
                     }
                     .padding(20)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+                    .surface(Theme.move)
 
                     VStack(spacing: 12) {
                         Button {

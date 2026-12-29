@@ -184,7 +184,9 @@ enum StrengthInsights {
                                  exercise: nil, score: (1 - current / usual) * 10))
             }
         }
-        return Array(out.sorted { ($0.score, $1.title) > ($1.score, $0.title) }.prefix(3))
+        // The strongest of each kind, so the card never repeats the same advice.
+        var kinds = Set<StrengthInsight.Kind>()
+        return out.sorted { ($0.score, $1.title) > ($1.score, $0.title) }.filter { kinds.insert($0.kind).inserted }
     }
 
     private static func progress(_ name: String, _ log: [LoggedExercise]) -> ExerciseProgress { GymMath.progress(name, in: log) }

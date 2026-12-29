@@ -43,6 +43,28 @@ enum DemoJournal {
                 }
             }
         }
+        addFood(context, now: now, calendar: calendar)
         try? context.save()
+    }
+
+    private static func addFood(_ context: ModelContext, now: Date, calendar: Calendar) {
+        let menu: [(hour: Double, options: [(name: String, kcal: Double, protein: Double, carbs: Double, fat: Double)])] = [
+            (8.5, [("Idli, sambar and chutney", 380, 13, 66, 7), ("Oats with banana", 340, 12, 58, 7), ("Masala omelette and toast", 420, 24, 30, 22)]),
+            (13, [("Rice, dal and beans", 640, 22, 104, 14), ("Chicken curry and 3 rotis", 720, 46, 68, 28), ("Curd rice and pickle", 520, 14, 82, 15)]),
+            (17, [("Filter coffee and nuts", 210, 6, 14, 15), ("Whey shake", 180, 27, 9, 3)]),
+            (20.5, [("Paneer and 2 rotis", 610, 28, 52, 32), ("Grilled fish and salad", 430, 42, 14, 22), ("Egg fried rice", 660, 24, 86, 24)])
+        ]
+        for back in 0..<14 where back != 5 {
+            guard let day = calendar.date(byAdding: .day, value: -back, to: calendar.startOfDay(for: now)) else { continue }
+            for (i, meal) in menu.enumerated() {
+                let time = day.addingTimeInterval(meal.hour * 3600)
+                guard time <= now else { continue }
+                let dish = meal.options[(back + i) % meal.options.count]
+                let entry = FoodEntry(date: time)
+                entry.name = dish.name
+                entry.kcal = dish.kcal; entry.protein = dish.protein; entry.carbs = dish.carbs; entry.fat = dish.fat
+                context.insert(entry)
+            }
+        }
     }
 }

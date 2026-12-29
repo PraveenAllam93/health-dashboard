@@ -18,11 +18,11 @@ enum SleepStage: String, CaseIterable, Identifiable {
 
     var color: Color {
         switch self {
-        case .awake: return Color(red: 1.00, green: 0.55, blue: 0.35)
-        case .rem: return Color(red: 0.35, green: 0.80, blue: 1.00)
-        case .core: return Color(red: 0.25, green: 0.50, blue: 1.00)
-        case .deep: return Color(red: 0.38, green: 0.25, blue: 0.85)
-        case .unspecified: return Color(red: 0.40, green: 0.60, blue: 0.95)
+        case .awake: return Theme.amber
+        case .rem: return Theme.mint
+        case .core: return Theme.blue
+        case .deep: return Theme.violet
+        case .unspecified: return Theme.blue.opacity(0.6)
         }
     }
 

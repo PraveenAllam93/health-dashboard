@@ -129,7 +129,7 @@ struct SleepWindowChart: View {
                     width: .ratio(range == .week ? 0.4 : 0.7))
                 .foregroundStyle(LinearGradient(colors: [SleepStage.rem.color, Theme.sleep],
                                                 startPoint: .top, endPoint: .bottom))
-                .cornerRadius(range == .week ? 6 : 2)
+                .cornerRadius(1)
         }
         .chartXScale(domain: interval.start...interval.end)
         .chartYScale(domain: yDomain)
@@ -166,8 +166,8 @@ struct Hypnogram: View {
                           xEnd: .value("End", seg.end),
                           y: .value("Stage", seg.stage.label),
                           height: .ratio(0.75))
-                .foregroundStyle(seg.stage.color.gradient)
-                .cornerRadius(3)
+                .foregroundStyle(seg.stage.color)
+                .cornerRadius(1)
         }
         .chartYScale(domain: night.hasStages ? SleepStage.hypnogramOrder.map(\.label) : [SleepStage.awake.label, SleepStage.unspecified.label])
         .chartXScale(domain: night.bedtime...night.wakeTime)
@@ -199,7 +199,7 @@ struct StageBreakdown: View {
                         ZStack(alignment: .leading) {
                             Capsule().fill(stage.color.opacity(0.15))
                             Capsule()
-                                .fill(stage.color.gradient)
+                                .fill(stage.color)
                                 .frame(width: Swift.max(4, geo.size.width * value / total))
                         }
                     }

@@ -102,8 +102,38 @@ final class DashboardStore {
         snapshots[range] = await service.snapshot(for: range)
     }
 
+    // MARK: Insights
+
+    private(set) var analysis: Analysis?
+    @ObservationIgnored private var history: (days: [DayRecord], loaded: Date, maxHR: Int, demo: Bool)?
+
+    /// Reading a year is slow, so it's reused for 15 minutes.
+    func loadAnalysis(lastMeals: [Date: Double]) async {
+        let demo = useDemoData
+        if !demo, age == nil { age = service.age() }
+        let maxHR = maxHeartRate
+        if history == nil || history?.demo != demo || history?.maxHR != maxHR || Date.now.timeIntervalSince(history?.loaded ?? .distantPast) > 900 {
+            if history?.demo != demo { analysis = nil }
+            let days = demo ? await Task.detached { DemoData.history(maxHR: maxHR) }.value : await service.history(maxHR: maxHR)
+            guard !Task.isCancelled, demo == useDemoData else { return }
+            history = (days, .now, maxHR, demo)
+        }
+        guard let days = history?.days else { return }
+        let result = await Task.detached {
+            InsightEngine.analyze(days.map { d in
+                var d = d
+                d.lastMeal = lastMeals[d.date]
+                return d
+            })
+        }.value
+        guard !Task.isCancelled, demo == useDemoData else { return }
+        analysis = result
+    }
+
     func refresh(_ ranges: [TimeRange]) async {
         for r in ranges { await load(r, force: true) }
+        history = nil
+        refreshToken &+= 1
     }
 
     func heartRate(for workout: WorkoutSummary) async -> [HeartRateSample] {

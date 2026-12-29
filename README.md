@@ -1,15 +1,23 @@
 # Health Dash
 
 A free, private iPhone app that reads your Apple Health and Apple Watch data and turns it into dashboards.
-SwiftUI + HealthKit + Swift Charts only. No third-party code, no account, no server, no ads, and it never writes to Health.
+SwiftUI, HealthKit, SwiftData and Swift Charts only. No third-party code, no account, no server, no ads, and it never writes to Health.
 
 ## What you get
 
-- **Summary**: today's Activity rings, steps, distance, exercise and energy (with 7-day sparklines), hourly steps, resting heart rate, HRV, last night's sleep, cardio fitness, recent workouts and a few plain-English insights for the week.
-- **Activity**: steps, active energy, exercise minutes and distance as bar charts, plus how often you closed each ring.
+- **Summary**: readiness, the story of your week, today's goals, steps, distance, exercise and energy (with 7-day sparklines), hourly steps, resting heart rate, HRV, last night's sleep, cardio fitness and recent workouts.
+- **Activity**: steps, active energy, exercise minutes and distance as bar charts, plus how often you reached each goal.
 - **Heart**: heart rate range, resting heart rate, HRV, walking heart rate, VO₂ max trend and your five heart rate zones.
-- **Workouts**: time by activity (donut), minutes per day/week, a closer look at your top two activities (for example cricket and cycling), and every workout. Tap one for its heart rate graph and time in each zone.
+- **Workouts**: time by activity (blocks), minutes per day/week, a closer look at your top two activities (for example cricket and cycling), and every workout. Tap one for its heart rate graph and time in each zone.
 - **Sleep**: average time asleep, Deep + REM share, average bedtime and wake time, stacked sleep stages, your sleep schedule and a timeline of the latest night.
+- **Insights** (tap "Today for you"): what moved your readiness score, patterns between your own metrics (such as HRV after short nights or after cricket), sleep, training and heart on one timeline, training load, and a year heatmap. A pattern shows only with at least 10 days on each side and a clear difference. It isn't proof of a cause, and none of this is medical advice.
+- **Gym log** (Workouts tab): log exercises, sets, reps and kg live with a rest timer, or add them to a strength workout your watch tracked. Repeat a past session in one tap.
+- **Strength**: a body map of the muscles you trained, estimated one-rep max with records, weekly volume, heaviest sets, and insights that show their evidence.
+- **Backup** (Settings): one encrypted file in a folder you pick, such as iCloud Drive. It holds only what you log yourself. Meal photos are encrypted files beside it. Keep the passphrase safe: it can't be recovered.
+- **Food log** (Summary tab): type a meal in or take a photo. Photos are shrunk to about 150 KB or less.
+- **AI calorie estimate** (optional): add your own OpenRouter key in Settings › AI. You approve the exact photo before it's sent, with faces covered and location removed. It's an estimate with a range, so check it. OpenRouter charges your account for each one.
+- **Themes** (Settings): System, Light, Dark and Trippy, a purple-pink theme with moving pixel art.
+- **Face ID lock** (Settings).
 - Every tab has **D / W / M / 6M / Y** ranges. Touch and hold any chart to read exact values. Pull down to refresh.
 - **Demo data** for the Simulator (which has no Health data) or to try it before connecting.
 
@@ -38,7 +46,7 @@ After the first install you can also run it over Wi-Fi: in Xcode open **Window �
 
 ## Limits of a free Apple Account
 
-- **The app stops opening after 7 days.** Connect the iPhone and press Run in Xcode again. It takes a minute and you lose nothing, because the app reads everything fresh from Apple Health.
+- **The app stops opening after 7 days.** Connect the iPhone and press Run in Xcode again. It takes a minute and you lose nothing. **Don't delete the app** to fix it: that deletes your gym and food logs, unless you have a backup to restore.
 - You can have at most **3 apps** installed this way at the same time.
 - You can't put it on the App Store or TestFlight (that needs the paid program).
 
@@ -63,8 +71,16 @@ project.yml               Backup for XcodeGen
 HealthDash/
   App/                    App entry and tabs
   Models/                 Time ranges, sleep, zones, data types
+  Journal/                Gym log database, calculations, workout matching
+  AI/                     OpenRouter request and settings
+  Insights/               Readiness, patterns and training load
+  Backup/                 Encryption, backup file, backup settings
   Services/               HealthKit reader, demo data, app state
   Views/Components/       Cards, charts, rings, page shell
+  Views/Food/             Food log and meal editor
+  Views/Insights/         Insights page and cards
+  Views/Gym/              Gym logger, body map, strength dashboard
   Views/Screens/          Summary, Activity, Heart, Workouts, Sleep, Settings, Welcome
   Assets.xcassets/        App icon and accent colour
+HealthDashTests/          Unit tests (⌘U in Xcode)
 ```

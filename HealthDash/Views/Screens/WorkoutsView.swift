@@ -10,6 +10,8 @@ struct WorkoutsView: View {
             let s = store.snapshot(store.range)
             let stats = WorkoutTypeStat.group(s.workouts)
 
+            GymHubCard(workouts: s.workouts)
+
             TileGrid {
                 StatTile(title: "Workouts", value: "\(s.workouts.count)", systemImage: "number",
                          tint: Theme.workouts, footnote: s.range.title)
@@ -28,7 +30,7 @@ struct WorkoutsView: View {
                 }
             } else {
                 Card(title: "Time by activity", subtitle: s.range.title, systemImage: "chart.pie.fill", tint: Theme.workouts) {
-                    TypeDonut(stats: stats)
+                    TypeShare(stats: stats)
                 }
 
                 if s.range != .day {
@@ -62,9 +64,9 @@ struct WorkoutRow: View {
         HStack(spacing: 12) {
             Image(systemName: workout.activityType.symbol)
                 .font(.title3)
-                .foregroundStyle(.white)
+                .foregroundStyle(Color(.systemBackground))
                 .frame(width: 40, height: 40)
-                .background(Circle().fill(workout.activityType.color.gradient))
+                .background(Rectangle().fill(workout.activityType.color))
             VStack(alignment: .leading, spacing: 2) {
                 Text(workout.activityType.name)
                     .font(.subheadline.weight(.semibold))
@@ -97,29 +99,14 @@ struct WorkoutRow: View {
     }
 }
 
-struct TypeDonut: View {
+struct TypeShare: View {
     let stats: [WorkoutTypeStat]
 
     var body: some View {
         let total = stats.reduce(0) { $0 + $1.duration }
-        HStack(spacing: 16) {
-            Chart(stats) { stat in
-                SectorMark(angle: .value("Minutes", stat.duration / 60),
-                           innerRadius: .ratio(0.62),
-                           angularInset: 2)
-                    .cornerRadius(4)
-                    .foregroundStyle(stat.type.color.gradient)
-            }
-            .chartBackground { _ in
-                VStack(spacing: 0) {
-                    Text(Fmt.duration(total))
-                        .font(.system(.headline, design: .rounded).weight(.bold))
-                    Text("total")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .frame(width: 140, height: 140)
+        VStack(alignment: .leading, spacing: 14) {
+            Text(Fmt.duration(total)).font(.wide(.title))
+            PixelShare(parts: stats.map { ($0.duration, $0.type.color) })
 
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(stats.prefix(6)) { stat in
@@ -179,7 +166,7 @@ struct WorkoutMinutesChart: View {
             BarMark(x: .value("Date", b.date, unit: snapshot.range.unit),
                     y: .value("Minutes", b.minutes))
                 .foregroundStyle(by: .value("Type", b.typeName))
-                .cornerRadius(3)
+                .cornerRadius(1)
         }
         .chartForegroundStyleScale(domain: legend.map { $0.name }, range: legend.map { $0.color })
         .chartXScale(domain: snapshot.interval.start...snapshot.interval.end)
@@ -219,7 +206,7 @@ struct TypeSpotlight: View {
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
             Text(value)
-                .font(.system(.headline, design: .rounded).weight(.bold))
+                .font(.wide(.headline, .bold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }

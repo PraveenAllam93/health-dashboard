@@ -4,7 +4,7 @@ import Observation
 import SwiftData
 import UIKit
 
-/// Reads and writes the one backup file in a folder.
+/// Reads and writes the backup file and its photos in a folder.
 enum BackupFolder {
     static let fileName = "Health Dash Backup.healthdash"
 
@@ -39,6 +39,40 @@ enum BackupFolder {
             try put(old, at: kept)
         }
         try put(data, at: folder.appending(path: fileName))
+    }
+
+    // Photos are separate files, so a new meal doesn't upload every old photo again.
+    static func photoURL(_ id: UUID, in folder: URL) -> URL {
+        folder.appending(path: "Health Dash Photos", directoryHint: .isDirectory).appending(path: "\(id.uuidString).healthdashphoto")
+    }
+
+    static func writePhotos(_ ids: [UUID], from store: PhotoStore, to folder: URL, key: BackupKey, installID: UUID, all: Bool) throws {
+        guard !ids.isEmpty else { return }
+        let fm = FileManager.default
+        try fm.createDirectory(at: photoURL(ids[0], in: folder).deletingLastPathComponent(), withIntermediateDirectories: true)
+        for id in ids {
+            let url = photoURL(id, in: folder)
+            let placeholder = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).icloud")
+            if !all, fm.fileExists(atPath: url.path) || fm.fileExists(atPath: placeholder.path) { continue }
+            guard let photo = store.load(id) else { continue }
+            try put(BackupFile.seal(photo, key: key, installID: installID), at: url)
+        }
+    }
+
+    /// Returns how many photos couldn't be brought back.
+    static func restorePhotos(_ ids: [UUID], from folder: URL, to store: PhotoStore, passphrase: String) -> Int {
+        var keys: [Data: BackupKey] = [:]   // deriving a key is slow, and most photos share one
+        var missing = 0
+        for id in ids where !store.exists(id) {
+            do {
+                let file = try readFile(photoURL(id, in: folder))
+                let header = try BackupFile.header(of: file)
+                let key = try keys[header.salt] ?? .derive(passphrase, salt: header.salt, iterations: header.iterations)
+                keys[header.salt] = key
+                try store.save(BackupFile.open(file, key: key), id: id)
+            } catch { missing += 1 }
+        }
+        return missing
     }
 
     private static func put(_ data: Data, at url: URL) throws {
@@ -155,11 +189,16 @@ final class BackupManager {
     }
 
     private func write(to folder: URL, key: BackupKey, setAsideOther: Bool) async throws {
-        let payload = try BackupPayload(from: JournalDatabase.real.get().mainContext).encoded()
+        let journal = try BackupPayload(from: JournalDatabase.real.get().mainContext)
+        let payload = try journal.encoded()
         let id = installID
         try await offMain {
             let file = try BackupFile.seal(payload, key: key, installID: id)
-            try Self.access(folder) { try BackupFolder.write(file, to: folder, installID: id, setAsideOther: setAsideOther) }
+            try Self.access(folder) {
+                // Photos first: the journal should never point to photos that aren't there yet.
+                try BackupFolder.writePhotos(journal.photoIDs, from: .shared, to: folder, key: key, installID: id, all: setAsideOther)
+                try BackupFolder.write(file, to: folder, installID: id, setAsideOther: setAsideOther)
+            }
         }
         lastBackup = .now
         defaults.set(lastBackup, forKey: Keys.date)
@@ -180,7 +219,12 @@ final class BackupManager {
             return try BackupFile.open(file, passphrase: passphrase)
         }
         guard let payload = try? JSONDecoder().decode(BackupPayload.self, from: data) else { throw BackupError.notABackup }
-        return try payload.restore(into: JournalDatabase.real.get().mainContext)
+        var result = try payload.restore(into: JournalDatabase.real.get().mainContext)
+        let folder = url.hasDirectoryPath ? url : url.deletingLastPathComponent()
+        result.missingPhotos = try await offMain {
+            try Self.access(url) { BackupFolder.restorePhotos(payload.photoIDs, from: folder, to: .shared, passphrase: passphrase) }
+        }
+        return result
     }
 
     // MARK: Helpers

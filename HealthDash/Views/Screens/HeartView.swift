@@ -23,7 +23,7 @@ struct HeartView: View {
                 if let low = s.heartRate.map(\.min).min(), let high = s.heartRate.map(\.max).max() {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text("\(Fmt.number(low))–\(Fmt.number(high))")
-                            .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                            .font(.wide(.largeTitle, .bold))
                         Text("bpm")
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(.secondary)
@@ -62,7 +62,7 @@ struct HeartView: View {
                                 .foregroundStyle(.secondary)
                             HStack(alignment: .firstTextBaseline, spacing: 4) {
                                 Text(Fmt.number(last.value, digits: 1))
-                                    .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                                    .font(.wide(.largeTitle, .bold))
                                 Text("mL/kg·min")
                                     .font(.subheadline.weight(.medium))
                                     .foregroundStyle(.secondary)
@@ -111,7 +111,7 @@ struct HeartZonesCard: View {
                 ForEach(HeartZones.zones(maxHR: maxHR).reversed()) { zone in
                     HStack(spacing: 10) {
                         RoundedRectangle(cornerRadius: 3)
-                            .fill(zone.color.gradient)
+                            .fill(zone.color)
                             .frame(width: 6, height: 28)
                         VStack(alignment: .leading, spacing: 0) {
                             Text("Zone \(zone.number)")
