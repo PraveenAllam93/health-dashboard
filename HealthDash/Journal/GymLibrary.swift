@@ -60,7 +60,8 @@ enum GymLibrary {
         return []
     }
 
-    /// Drops blank and unticked sets, then counts the session. Returns false when nothing was logged.
+    /// Drops blank and unticked sets, then counts the session. A session with only notes is kept.
+    /// Returns false when there was nothing to keep.
     @discardableResult
     static func finish(_ session: GymSession, in context: ModelContext) -> Bool {
         for e in session.orderedExercises {
@@ -69,7 +70,7 @@ enum GymLibrary {
             if keep == 0 { context.delete(e) } else { bad.forEach(context.delete) }
         }
         try? context.save()
-        guard !(session.exercises ?? []).isEmpty else {
+        guard !(session.exercises ?? []).isEmpty || !session.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             context.delete(session)
             try? context.save()
             return false

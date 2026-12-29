@@ -61,7 +61,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Your logs")
                 } footer: {
-                    Text(lock.message ?? "Gym and food logs are stored on this iPhone. Deleting the app deletes them, so turn on backup.")
+                    Text(lock.message ?? "Your logs, measurements and documents are stored on this iPhone. Deleting the app deletes them, so turn on backup.")
                 }
 
                 Section("Privacy") {

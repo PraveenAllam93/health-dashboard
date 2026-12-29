@@ -37,7 +37,7 @@ struct BackupView: View {
             Section {
                 Button("Restore from a backup") { picking = .file }
             } footer: {
-                Text("Choose the backup folder to bring back photos too. Restoring adds missing logs and replaces older copies. It doesn't delete logs already on this iPhone.")
+                Text("Choose the backup folder to bring back photos and documents too. Restoring adds missing logs and replaces older copies. It doesn't delete logs already on this iPhone.")
             }
         }
         .disabled(backup.isWorking)
@@ -169,7 +169,7 @@ private struct RestoreSheet: View {
             do {
                 let r = try await backup.restore(from: url, passphrase: passphrase)
                 message = "Added \(r.added), updated \(r.updated), already up to date \(r.unchanged)."
-                    + (r.missingPhotos > 0 ? " \(r.missingPhotos) photo(s) couldn't be restored. If you picked a single file, restore again and pick its folder." : "")
+                    + (r.missingPhotos > 0 ? " \(r.missingPhotos) photo or document file(s) couldn't be restored. If you picked a single file, restore again and pick its folder." : "")
                 finished = true
             } catch { message = error.localizedDescription }
         }

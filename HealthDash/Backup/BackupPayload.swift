@@ -24,10 +24,28 @@ struct BackupPayload: Codable, Equatable {
         let photoID: UUID?, estimatedBy: String?, kcalLow: Double?, kcalHigh: Double?
     }
 
+    struct BodyItem: Codable, Equatable {
+        let id: UUID, createdAt: Date, updatedAt: Date, date: Date, kind: String, value: Double
+    }
+    struct DocumentItem: Codable, Equatable {
+        let id: UUID, createdAt: Date, updatedAt: Date, date: Date, title: String, kind: String, notes: String
+        let fileID: UUID?
+    }
+
+    struct LabItem: Codable, Equatable {
+        let id: UUID, createdAt: Date, updatedAt: Date, date: Date, test: String, value: Double, unit: String
+        let low: Double?, high: Double?, documentID: UUID?
+    }
+
     var sessions: [SessionItem]
     /// Missing in backups made before the food log existed.
     var foods: [FoodItem]?
-    var isEmpty: Bool { sessions.isEmpty && (foods ?? []).isEmpty }
+    /// Missing in backups made before body and documents existed.
+    var body: [BodyItem]?
+    var documents: [DocumentItem]?
+    var labs: [LabItem]?
+    var isEmpty: Bool { sessions.isEmpty && (foods ?? []).isEmpty && (body ?? []).isEmpty && (documents ?? []).isEmpty && (labs ?? []).isEmpty }
+    var documentIDs: [UUID] { (documents ?? []).compactMap(\.fileID) }
     var photoIDs: [UUID] { (foods ?? []).compactMap(\.photoID) }
 
     func encoded() throws -> Data {
@@ -52,6 +70,17 @@ struct BackupPayload: Codable, Equatable {
                      protein: f.protein, carbs: f.carbs, fat: f.fat, notes: f.notes, photoID: f.photoID,
                      estimatedBy: f.estimatedBy, kcalLow: f.kcalLow, kcalHigh: f.kcalHigh)
         }.sorted { $0.id.uuidString < $1.id.uuidString }
+        body = try context.fetch(FetchDescriptor<BodyEntry>()).map {
+            BodyItem(id: $0.id, createdAt: $0.createdAt, updatedAt: $0.updatedAt, date: $0.date, kind: $0.kindRaw, value: $0.value)
+        }.sorted { $0.id.uuidString < $1.id.uuidString }
+        documents = try context.fetch(FetchDescriptor<HealthDocument>()).map {
+            DocumentItem(id: $0.id, createdAt: $0.createdAt, updatedAt: $0.updatedAt, date: $0.date, title: $0.title,
+                         kind: $0.kindRaw, notes: $0.notes, fileID: $0.fileID)
+        }.sorted { $0.id.uuidString < $1.id.uuidString }
+        labs = try context.fetch(FetchDescriptor<LabResult>()).map {
+            LabItem(id: $0.id, createdAt: $0.createdAt, updatedAt: $0.updatedAt, date: $0.date, test: $0.testID, value: $0.value,
+                    unit: $0.unit, low: $0.low, high: $0.high, documentID: $0.documentID)
+        }.sorted { $0.id.uuidString < $1.id.uuidString }
     }
 
     struct RestoreResult: Equatable { var added = 0; var updated = 0; var unchanged = 0; var missingPhotos = 0 }
@@ -64,7 +93,58 @@ struct BackupPayload: Codable, Equatable {
         for s in try context.fetch(FetchDescriptor<GymSession>()) { existing[s.id] = s }
         var meals: [UUID: FoodEntry] = [:]
         for f in try context.fetch(FetchDescriptor<FoodEntry>()) { meals[f.id] = f }
+        var measurements: [UUID: BodyEntry] = [:]
+        for b in try context.fetch(FetchDescriptor<BodyEntry>()) { measurements[b.id] = b }
+        var papers: [UUID: HealthDocument] = [:]
+        for d in try context.fetch(FetchDescriptor<HealthDocument>()) { papers[d.id] = d }
+        var results: [UUID: LabResult] = [:]
+        for l in try context.fetch(FetchDescriptor<LabResult>()) { results[l.id] = l }
         do {
+            for item in labs ?? [] {
+                let lab: LabResult
+                if let old = results[item.id] {
+                    guard item.updatedAt > old.updatedAt else { result.unchanged += 1; continue }
+                    lab = old
+                    result.updated += 1
+                } else {
+                    lab = LabResult(testID: item.test, value: item.value, unit: item.unit)
+                    lab.id = item.id
+                    context.insert(lab)
+                    result.added += 1
+                }
+                lab.createdAt = item.createdAt; lab.updatedAt = item.updatedAt; lab.date = item.date; lab.testID = item.test
+                lab.value = item.value; lab.unit = item.unit; lab.low = item.low; lab.high = item.high; lab.documentID = item.documentID
+            }
+            for item in body ?? [] {
+                let entry: BodyEntry
+                if let old = measurements[item.id] {
+                    guard item.updatedAt > old.updatedAt else { result.unchanged += 1; continue }
+                    entry = old
+                    result.updated += 1
+                } else {
+                    entry = BodyEntry(.weight, value: 0)
+                    entry.id = item.id
+                    context.insert(entry)
+                    result.added += 1
+                }
+                entry.createdAt = item.createdAt; entry.updatedAt = item.updatedAt; entry.date = item.date
+                entry.kindRaw = item.kind; entry.value = item.value
+            }
+            for item in documents ?? [] {
+                let document: HealthDocument
+                if let old = papers[item.id] {
+                    guard item.updatedAt > old.updatedAt else { result.unchanged += 1; continue }
+                    document = old
+                    result.updated += 1
+                } else {
+                    document = HealthDocument(title: "", kind: .other)
+                    document.id = item.id
+                    context.insert(document)
+                    result.added += 1
+                }
+                document.createdAt = item.createdAt; document.updatedAt = item.updatedAt; document.date = item.date
+                document.title = item.title; document.kindRaw = item.kind; document.notes = item.notes; document.fileID = item.fileID
+            }
             for item in foods ?? [] {
                 let food: FoodEntry
                 if let old = meals[item.id] {

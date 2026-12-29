@@ -43,8 +43,37 @@ enum DemoJournal {
                 }
             }
         }
+        addRecords(context, now: now)
         addFood(context, now: now, calendar: calendar)
         try? context.save()
+    }
+
+    private static func addRecords(_ context: ModelContext, now: Date) {
+        var r = SeededRandom(seed: 42)
+        let starts: [(kind: BodyKind, from: Double, to: Double, every: Int)] = [
+            (.weight, 82, 76.4, 3), (.bodyFat, 23, 18.6, 14), (.waist, 92, 85, 14), (.chest, 99, 101.5, 28), (.arm, 34, 36, 28)
+        ]
+        for s in starts {
+            for back in stride(from: 210, through: 0, by: -s.every) {
+                let done = 1 - Double(back) / 210
+                let value = s.from + (s.to - s.from) * pow(done, 0.8) + Double.random(in: -0.5...0.5, using: &r)
+                context.insert(BodyEntry(s.kind, value: (value * 10).rounded() / 10, date: now.addingTimeInterval(-Double(back) * 86_400 - 3600)))
+            }
+        }
+        for (title, kind, back) in [("Annual blood test", DocumentKind.bloodTest, 38), ("Knee X-ray", .scan, 121), ("Flu vaccine", .vaccine, 74)] {
+            context.insert(HealthDocument(title: title, kind: kind, date: now.addingTimeInterval(-Double(back) * 86_400)))
+        }
+        let labs: [(id: String, unit: String, low: Double?, high: Double?, values: [Double])] = [
+            ("hb", "g/dL", 13, 17, [14.1, 14.6, 14.9]), ("vitd", "ng/mL", 30, 100, [14.2, 21.5, 26.8]), ("ldl", "mg/dL", nil, 100, [138, 124, 108]),
+            ("hba1c", "%", 4, 5.6, [5.7, 5.5, 5.4]), ("tsh", "mIU/L", 0.4, 4.2, [2.4, 2.1, 2.2]), ("b12", "pg/mL", 200, 900, [240, 410, 455]),
+            ("creat", "mg/dL", 0.7, 1.3, [0.9, 0.95, 0.92]), ("ferritin", "ng/mL", 30, 400, [62, 74, 81])
+        ]
+        for lab in labs {
+            for (i, back) in [402, 215, 38].enumerated() {
+                context.insert(LabResult(testID: lab.id, value: lab.values[i], unit: lab.unit, low: lab.low, high: lab.high,
+                                         date: now.addingTimeInterval(-Double(back) * 86_400)))
+            }
+        }
     }
 
     private static func addFood(_ context: ModelContext, now: Date, calendar: Calendar) {

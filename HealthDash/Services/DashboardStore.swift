@@ -102,6 +102,32 @@ final class DashboardStore {
         snapshots[range] = await service.snapshot(for: range)
     }
 
+    // MARK: Body
+
+    private(set) var healthBody: [BodyKind: [ChartPoint]] = [:]
+    /// Apple Health can share weight, body fat and waist, but hasn't been asked yet.
+    private(set) var canAskForBody = false
+
+    var documentFiles: PhotoStore { useDemoData ? .demoDocuments : .documents }
+
+    func loadBody() async {
+        guard !useDemoData, hasConnected else { healthBody = [:]; canAskForBody = false; return }
+        let body = await service.body(), ask = await service.hasNewPermissions()
+        guard !Task.isCancelled, !useDemoData else { return }
+        healthBody = body
+        canAskForBody = ask
+    }
+
+    func askForBody() async {
+        do { try await service.requestAuthorization() } catch { errorMessage = error.localizedDescription }
+        await loadBody()
+    }
+
+    func bodyPoints(_ kind: BodyKind, own: [BodyEntry]) -> [BodyPoint] {
+        BodyMath.merge(health: useDemoData ? [] : healthBody[kind] ?? [],
+                       own: own.filter { $0.kind == kind }.map { BodyPoint(date: $0.date, value: $0.value, isOwn: true) })
+    }
+
     // MARK: Insights
 
     private(set) var analysis: Analysis?

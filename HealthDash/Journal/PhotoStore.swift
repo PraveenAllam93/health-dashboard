@@ -5,12 +5,18 @@ import UIKit
 import UniformTypeIdentifiers
 import Vision
 
-/// Photo files, kept beside the journal and encrypted by iOS while the phone is locked.
+/// Meal photos and health documents, kept beside the journal and encrypted by iOS while the phone is locked.
 struct PhotoStore {
     static let shared = PhotoStore(folder: URL.applicationSupportDirectory.appending(path: "Journal/Photos", directoryHint: .isDirectory))
+    static let documents = PhotoStore(folder: URL.applicationSupportDirectory.appending(path: "Journal/Documents", directoryHint: .isDirectory),
+                                      ext: "pdf", backupFolder: "Health Dash Documents")
+    /// Files added while looking at demo data never mix with yours.
+    static let demoDocuments = PhotoStore(folder: URL.temporaryDirectory.appending(path: "Demo Documents", directoryHint: .isDirectory), ext: "pdf")
     let folder: URL
+    var ext = "jpg"
+    var backupFolder = "Health Dash Photos"
 
-    func url(_ id: UUID) -> URL { folder.appending(path: "\(id.uuidString).jpg") }
+    func url(_ id: UUID) -> URL { folder.appending(path: "\(id.uuidString).\(ext)") }
     func load(_ id: UUID) -> Data? { try? Data(contentsOf: url(id)) }
     func exists(_ id: UUID) -> Bool { FileManager.default.fileExists(atPath: url(id).path) }
     func delete(_ id: UUID) { try? FileManager.default.removeItem(at: url(id)) }
@@ -37,14 +43,14 @@ enum PhotoTools {
 
     /// Small enough to keep thousands, clear enough to recognise a meal.
     /// Redrawing also drops everything hidden in the file, such as location and camera details.
-    static func shrink(_ data: Data) throws -> Data {
+    static func shrink(_ data: Data, maxSide: Int = maxSide, targetBytes: Int = targetBytes, qualities: [Double] = [0.5, 0.35, 0.2]) throws -> Data {
         let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
                                         kCGImageSourceCreateThumbnailWithTransform: true,
                                         kCGImageSourceThumbnailMaxPixelSize: maxSide]
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { throw Problem.unreadable }
         var best: Data?
-        for quality in [0.5, 0.35, 0.2] {
+        for quality in qualities {
             best = jpeg(image, quality: quality)
             if let best, best.count <= targetBytes { break }
         }

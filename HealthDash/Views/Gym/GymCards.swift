@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-enum JournalRoute: Hashable { case strength, food, insights }
+enum JournalRoute: Hashable { case strength, food, insights, records }
 
 struct GymSessionRow: View {
     let session: GymSession
@@ -38,13 +38,23 @@ struct GymHubCard: View {
         Card(title: "Strength", systemImage: "dumbbell.fill", tint: Theme.strength) {
             VStack(alignment: .leading, spacing: 14) {
                 NavigationLink(value: JournalRoute.strength) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 16) {
+                        BodyMap(sets: weekSets, selected: .constant(nil))
+                            .frame(width: 150, height: 165)
+                            .allowsHitTesting(false)   // the whole row opens the Strength page
+                        VStack(alignment: .leading, spacing: 6) {
                             Text(headline).font(.headline)
-                            Text("Body map, records and progress").font(.caption).foregroundStyle(.secondary)
+                            Text(weekSets.isEmpty ? "Muscles light up as you log sets." : "Muscles trained in the last 7 days")
+                                .font(.caption).foregroundStyle(.secondary)
+                            HStack(spacing: 4) {
+                                Text("Open Strength")
+                                Image(systemName: "chevron.right").imageScale(.small)
+                            }
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.strength)
+                            .padding(.top, 4)
                         }
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                        .multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
                     }
                     .contentShape(Rectangle())
                 }
@@ -69,6 +79,11 @@ struct GymHubCard: View {
             .tint(Theme.strength)
         }
         .sheet(item: $editing, onDismiss: removeEmpty) { GymEditor(session: $0) }
+    }
+
+    private var weekSets: [Muscle: Double] {
+        let week = Calendar.current.date(byAdding: .day, value: -7, to: .now) ?? .now
+        return GymMath.muscleSets(sessions.filter { $0.start >= week }.flatMap(\.logged), from: week, to: .now)
     }
 
     private var headline: String {

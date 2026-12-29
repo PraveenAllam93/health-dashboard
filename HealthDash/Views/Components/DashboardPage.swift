@@ -55,6 +55,7 @@ struct DashboardPage<Content: View>: View {
                 case .strength: StrengthView()
                 case .food: FoodView()
                 case .insights: InsightsView()
+                case .records: RecordsView()
                 }
             }
             .refreshable { await store.refresh(ranges) }

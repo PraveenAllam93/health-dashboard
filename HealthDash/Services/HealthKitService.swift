@@ -36,7 +36,8 @@ final class HealthKitService: @unchecked Sendable {
     private static let quantityTypes: [HKQuantityTypeIdentifier] = [
         .stepCount, .activeEnergyBurned, .appleExerciseTime, .distanceWalkingRunning,
         .distanceCycling, .distanceSwimming, .heartRate, .restingHeartRate,
-        .heartRateVariabilitySDNN, .walkingHeartRateAverage, .vo2Max
+        .heartRateVariabilitySDNN, .walkingHeartRateAverage, .vo2Max,
+        .bodyMass, .bodyFatPercentage, .waistCircumference
     ]
 
     var readTypes: Set<HKObjectType> {
@@ -53,6 +54,23 @@ final class HealthKitService: @unchecked Sendable {
     /// Asks for read access only. Apple shows its own permission sheet.
     func requestAuthorization() async throws {
         try await store.requestAuthorization(toShare: [], read: readTypes)
+    }
+
+    /// True when there's something Apple hasn't asked you about yet, such as after an update that reads more.
+    func hasNewPermissions() async -> Bool {
+        (try? await store.statusForAuthorizationRequest(toShare: [], read: readTypes)) == .shouldRequest
+    }
+
+    /// Up to five years of body readings.
+    func body(now: Date = .now) async -> [BodyKind: [ChartPoint]] {
+        let start = Calendar.current.date(byAdding: .year, value: -5, to: now) ?? now
+        let interval = DateInterval(start: start, end: now)
+        async let weight = quantitySamples(.bodyMass, unit: .gramUnit(with: .kilo), in: interval)
+        async let fat = quantitySamples(.bodyFatPercentage, unit: .percent(), in: interval)
+        async let waist = quantitySamples(.waistCircumference, unit: .meterUnit(with: .centi), in: interval)
+        return [.weight: (try? await weight) ?? [],
+                .bodyFat: ((try? await fat) ?? []).map { ChartPoint(date: $0.date, value: $0.value * 100) },
+                .waist: (try? await waist) ?? []]
     }
 
     func age() -> Int? {

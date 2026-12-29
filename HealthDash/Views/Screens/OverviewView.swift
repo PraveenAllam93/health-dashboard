@@ -34,6 +34,8 @@ struct OverviewView: View {
 
             FoodCard()
 
+            RecordsCard()
+
             TileGrid {
                 StatTile(title: "Resting HR", value: latest(week.restingHeartRate), unit: "bpm",
                          systemImage: "heart.fill", tint: Theme.heart, footnote: "Latest")

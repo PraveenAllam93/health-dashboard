@@ -42,16 +42,16 @@ enum BackupFolder {
     }
 
     // Photos are separate files, so a new meal doesn't upload every old photo again.
-    static func photoURL(_ id: UUID, in folder: URL) -> URL {
-        folder.appending(path: "Health Dash Photos", directoryHint: .isDirectory).appending(path: "\(id.uuidString).healthdashphoto")
+    static func photoURL(_ id: UUID, in folder: URL, store: PhotoStore = .shared) -> URL {
+        folder.appending(path: store.backupFolder, directoryHint: .isDirectory).appending(path: "\(id.uuidString).healthdashphoto")
     }
 
     static func writePhotos(_ ids: [UUID], from store: PhotoStore, to folder: URL, key: BackupKey, installID: UUID, all: Bool) throws {
         guard !ids.isEmpty else { return }
         let fm = FileManager.default
-        try fm.createDirectory(at: photoURL(ids[0], in: folder).deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.createDirectory(at: photoURL(ids[0], in: folder, store: store).deletingLastPathComponent(), withIntermediateDirectories: true)
         for id in ids {
-            let url = photoURL(id, in: folder)
+            let url = photoURL(id, in: folder, store: store)
             let placeholder = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).icloud")
             if !all, fm.fileExists(atPath: url.path) || fm.fileExists(atPath: placeholder.path) { continue }
             guard let photo = store.load(id) else { continue }
@@ -65,7 +65,7 @@ enum BackupFolder {
         var missing = 0
         for id in ids where !store.exists(id) {
             do {
-                let file = try readFile(photoURL(id, in: folder))
+                let file = try readFile(photoURL(id, in: folder, store: store))
                 let header = try BackupFile.header(of: file)
                 let key = try keys[header.salt] ?? .derive(passphrase, salt: header.salt, iterations: header.iterations)
                 keys[header.salt] = key
@@ -197,6 +197,7 @@ final class BackupManager {
             try Self.access(folder) {
                 // Photos first: the journal should never point to photos that aren't there yet.
                 try BackupFolder.writePhotos(journal.photoIDs, from: .shared, to: folder, key: key, installID: id, all: setAsideOther)
+                try BackupFolder.writePhotos(journal.documentIDs, from: .documents, to: folder, key: key, installID: id, all: setAsideOther)
                 try BackupFolder.write(file, to: folder, installID: id, setAsideOther: setAsideOther)
             }
         }
@@ -222,7 +223,10 @@ final class BackupManager {
         var result = try payload.restore(into: JournalDatabase.real.get().mainContext)
         let folder = url.hasDirectoryPath ? url : url.deletingLastPathComponent()
         result.missingPhotos = try await offMain {
-            try Self.access(url) { BackupFolder.restorePhotos(payload.photoIDs, from: folder, to: .shared, passphrase: passphrase) }
+            try Self.access(url) {
+                BackupFolder.restorePhotos(payload.photoIDs, from: folder, to: .shared, passphrase: passphrase)
+                    + BackupFolder.restorePhotos(payload.documentIDs, from: folder, to: .documents, passphrase: passphrase)
+            }
         }
         return result
     }

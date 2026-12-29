@@ -27,8 +27,10 @@ A free, private iPhone app that reads Apple Health and Apple Watch data and turn
 - [x] **Added: themes** (System, Light, Dark, Trippy pixel art) and a UI polish
 - [x] **Added: food log** with photos and an optional AI calorie estimate
 - [ ] **3. Sports log:** cricket and badminton details, match view
-- [ ] **4. Body and records:** measurements, photos, sick log, checkup documents, Records tab
-- [ ] **5. Lab values** read from reports on the phone
+- [ ] **4. Body and records:**
+  - [x] Body measurements and documents (opened from Summary, because iPhone shows at most five tabs)
+  - [ ] Progress photos and sick notes
+- [x] **5. Lab values** read from reports on the phone, checked by me before saving
 - [x] **6. Cross-data insights:** readiness, patterns between metrics, 8-week timeline, training load, year heatmap, weekly story
 - [x] **Added: own look:** numbers as pixel blocks, wide type, open pages without cards, five colours
 - [ ] **7. AI (optional):** OpenRouter with my own key, anonymised data, approval before every send
@@ -53,6 +55,7 @@ HealthDash/
   Views/Food/             Food log and meal editor
   Views/Insights/         Readiness, week story, Insights page
   Views/Gym/              Gym logger, body map, strength dashboard
+  Views/Records/          Body measurements and documents
   Views/Screens/          Overview, Activity, Heart, Workouts, WorkoutDetail, Sleep, Settings, Welcome
   Assets.xcassets/        App icon and accent colour
 ```

@@ -295,6 +295,8 @@ struct NumberField: View {
     let label: String
     @Binding var value: Double
     let allowsDecimal: Bool
+    /// Must cover every digit that matters, because what is shown is what is kept.
+    var digits = 2
     @State private var text = ""
     @FocusState private var focused: Bool
 
@@ -328,7 +330,11 @@ struct NumberField: View {
             }
     }
 
-    private func shown(_ v: Double) -> String { v == 0 ? "" : GymMath.weightText(v) }
+    private func shown(_ v: Double) -> String { Self.text(v, digits: digits) }
+
+    static func text(_ v: Double, digits: Int) -> String {
+        v == 0 ? "" : v.formatted(.number.precision(.fractionLength(0...digits)).grouping(.never))
+    }
 }
 
 struct ExercisePicker: View {

@@ -13,8 +13,10 @@ SwiftUI, HealthKit, SwiftData and Swift Charts only. No third-party code, no acc
 - **Insights** (tap "Today for you"): what moved your readiness score, patterns between your own metrics (such as HRV after short nights or after cricket), sleep, training and heart on one timeline, training load, and a year heatmap. A pattern shows only with at least 10 days on each side and a clear difference. It isn't proof of a cause, and none of this is medical advice.
 - **Gym log** (Workouts tab): log exercises, sets, reps and kg live with a rest timer, or add them to a strength workout your watch tracked. Repeat a past session in one tap.
 - **Strength**: a body map of the muscles you trained, estimated one-rep max with records, weekly volume, heaviest sets, and insights that show their evidence.
-- **Backup** (Settings): one encrypted file in a folder you pick, such as iCloud Drive. It holds only what you log yourself. Meal photos are encrypted files beside it. Keep the passphrase safe: it can't be recovered.
+- **Backup** (Settings): one encrypted file in a folder you pick, such as iCloud Drive. It holds only what you log yourself. Meal photos and documents are encrypted files beside it. Keep the passphrase safe: it can't be recovered.
 - **Food log** (Summary tab): type a meal in or take a photo. Photos are shrunk to about 150 KB or less.
+- **Body and documents** (Summary tab): track weight, body fat, waist, chest, hips, arm and thigh, with a trend line. Weight, body fat and waist can also come from Apple Health. Keep blood tests, checkups, scans and prescriptions as PDFs: scan pages, or pick a file or photo. They stay on your iPhone and in your encrypted backup, and are never sent to AI.
+- **Lab values**: reads common blood tests from a report on your iPhone, shows each beside the printed line for you to check, and charts them against that lab's own range. Printed reports work best. It isn't a diagnosis.
 - **AI calorie estimate** (optional): add your own OpenRouter key in Settings › AI. You approve the exact photo before it's sent, with faces covered and location removed. It's an estimate with a range, so check it. OpenRouter charges your account for each one.
 - **Themes** (Settings): System, Light, Dark and Trippy, a purple-pink theme with moving pixel art.
 - **Face ID lock** (Settings).
@@ -80,6 +82,7 @@ HealthDash/
   Views/Food/             Food log and meal editor
   Views/Insights/         Insights page and cards
   Views/Gym/              Gym logger, body map, strength dashboard
+  Views/Records/          Body measurements and documents
   Views/Screens/          Summary, Activity, Heart, Workouts, Sleep, Settings, Welcome
   Assets.xcassets/        App icon and accent colour
 HealthDashTests/          Unit tests (⌘U in Xcode)

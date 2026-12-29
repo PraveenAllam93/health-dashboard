@@ -21,12 +21,13 @@ struct StrengthView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 16) {
+                    bodyCard(log)
                     if log.isEmpty {
                         Card(title: "Nothing logged yet", systemImage: "dumbbell.fill", tint: Theme.strength) {
-                            EmptyState(text: "Start a gym session in Workouts, or add details to a strength workout.", systemImage: "dumbbell")
+                            EmptyState(text: "Start a gym session in Workouts, or add details to a strength workout. Sets count once you tap Finish.", systemImage: "dumbbell")
                         }
+                        if sessions.contains(where: \.isFinished) { sessionsCard }
                     } else {
-                        bodyCard(log)
                         insightsCard(StrengthInsights.make(log)) { name in
                             withAnimation { exercise = name; proxy.scrollTo("story", anchor: .top) }
                         }
